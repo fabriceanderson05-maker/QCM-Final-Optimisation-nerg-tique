@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEXFORMA – Évaluation Finale (QCM 30 Questions)</title>
+  <!-- Librairie jsPDF pour le bilan PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #060919 0%, #0f172a 45%, #1e1b4b 78%, #311042 100%);
+      --card-bg: rgba(15, 23, 42, 0.86);
+      --card-border: rgba(139, 92, 246, 0.28);
+      --accent-cyan: #38bdf8;
+      --accent-violet: #8b5cf6;
+      --accent-gradient: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg-gradient);
+      background-attachment: fixed;
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.6;
+      padding-bottom: 60px;
+    }
+
+    header {
+      background: rgba(6, 9, 25, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--card-border);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      padding: 14px 24px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .header-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-name {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #ffffff;
+    }
+
+    .brand-name span {
+      background: linear-gradient(90deg, #38bdf8, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .tracking-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .badge-info {
+      background: rgba(30, 27, 75, 0.85);
+      border: 1px solid var(--card-border);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .timer-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      display: inline-block;
+    }
+
+    .timer-dot.paused {
+      background: var(--warning);
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 28px auto;
+      padding: 0 20px;
+    }
+
+    .hero-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 28px 32px;
+      margin-bottom: 24px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.4);
+    }
+
+    .hero-badge {
+      display: inline-block;
+      background: rgba(139, 92, 246, 0.18);
+      border: 1px solid var(--accent-violet);
+      color: #c4b5fd;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 14px;
+      border-radius: 20px;
+      margin-bottom: 12px;
+      letter-spacing: 0.4px;
+    }
+
+    .hero-card h1 {
+      font-size: 1.75rem;
+      color: #ffffff;
+      margin-bottom: 10px;
+    }
+
+    .hero-card p {
+      color: var(--text-muted);
+      font-size: 0.96rem;
+    }
+
+    .identity-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 22px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(139, 92, 246, 0.2);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-group label {
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    .field-group input {
+      background: rgba(6, 9, 25, 0.85);
+      border: 1px solid var(--card-border);
+      color: #ffffff;
+      padding: 10px 13px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .field-group input:focus {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+    }
+
+    .progress-wrapper {
+      background: rgba(6, 9, 25, 0.78);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 14px 20px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .progress-bar-bg {
+      flex: 1;
+      min-width: 220px;
+      height: 8px;
+      background: rgba(148, 163, 184, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #8b5cf6);
+      transition: width 0.25s ease;
+    }
+
+    .question-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.28);
+      transition: border-color 0.2s;
+    }
+
+    .question-card.answered {
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .q-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .q-num {
+      background: var(--accent-gradient);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 3px 11px;
+      border-radius: 6px;
+    }
+
+    .q-module {
+      font-size: 0.78rem;
+      color: #c4b5fd;
+      background: rgba(139, 92, 246, 0.14);
+      padding: 3px 10px;
+      border-radius: 6px;
+    }
+
+    .q-title {
+      font-size: 1.04rem;
+      font-weight: 600;
+      color: #ffffff;
+      margin-bottom: 14px;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .option-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      background: rgba(6, 9, 25, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 9px;
+      padding: 11px 14px;
+      cursor: pointer;
+      transition: all 0.18s;
+      font-size: 0.94rem;
+      color: #e2e8f0;
+    }
+
+    .option-item:hover {
+      border-color: var(--accent-violet);
+      background: rgba(49, 16, 66, 0.35);
+    }
+
+    .option-item input[type="radio"] {
+      margin-top: 4px;
+      accent-color: #8b5cf6;
+      transform: scale(1.15);
+      cursor: pointer;
+    }
+
+    .option-item.selected {
+      border-color: var(--accent-cyan);
+      background: rgba(37, 99, 235, 0.22);
+    }
+
+    .actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 28px;
+    }
+
+    .btn-primary {
+      background: var(--accent-gradient);
+      color: #ffffff;
+      border: none;
+      padding: 14px 28px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(124, 58, 237, 0.4);
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 26px rgba(124, 58, 237, 0.55);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: rgba(30, 27, 75, 0.9);
+      color: #e2e8f0;
+      border: 1px solid var(--card-border);
+      padding: 14px 22px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent-cyan);
+      background: rgba(37, 99, 235, 0.25);
+    }
+
+    .result-box {
+      display: none;
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.95), rgba(49, 16, 66, 0.85));
+      border: 1px solid var(--accent-violet);
+      border-radius: 16px;
+      padding: 28px;
+      margin-top: 28px;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    .result-box.visible {
+      display: block;
+    }
+
+    .score-display {
+      font-size: 2.4rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #38bdf8, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin: 10px 0;
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+
+    .status-pill.ok {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid var(--success);
+      color: #6ee7b7;
+    }
+
+    .status-pill.warn {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid var(--warning);
+      color: #fcd34d;
+    }
+
+    .status-pill.err {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid var(--danger);
+      color: #fca5a5;
+    }
+
+    footer {
+      max-width: 1100px;
+      margin: 40px auto 0 auto;
+      padding: 18px;
+      text-align: center;
+      border-top: 1px solid var(--card-border);
+      color: var(--text-muted);
+      font-size: 0.86rem;
+    }
+
+    @media (max-width: 640px) {
+      .hero-card {
+        padding: 20px;
+      }
+      .hero-card h1 {
+        font-size: 1.35rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-container">
+      <div>
+        <div class="brand-name">DEX<span>FORMA</span></div>
+        <div class="brand-sub">Évaluation Finale Certifiante • Performance Énergétique & GTB</div>
+      </div>
+      <div class="tracking-bar">
+        <div class="badge-info">
+          <span class="timer-dot" id="timerDot"></span>
+          <span>Temps : <strong id="timerDisplay" style="color:#38bdf8;">00:00:00</strong></span>
+        </div>
+        <div class="badge-info">
+          <span>IP : <strong id="ipDisplay" style="color:#c4b5fd;">Détection...</strong></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <section class="hero-card">
+      <div class="hero-badge">ÉVALUATION FINALE • 30 QUESTIONS • SANS CORRIGÉ IMMÉDIAT</div>
+      <h1>QCM Final – Pilotage & Performance Énergétique des Bâtiments</h1>
+      <p>
+        Répondez aux 30 questions ci-dessous (1 seule bonne réponse par question). Une fois le questionnaire validé, votre score sera transmis automatiquement à votre organisme de formation et vous pourrez télécharger votre attestation de résultat au format PDF.
+      </p>
+
+      <div class="identity-grid">
+        <div class="field-group">
+          <label for="lastName">NOM de l'apprenant *</label>
+          <input type="text" id="lastName" placeholder="Ex : DUPONT" oninput="saveProgress()" />
+        </div>
+        <div class="field-group">
+          <label for="firstName">Prénom de l'apprenant *</label>
+          <input type="text" id="firstName" placeholder="Ex : Jean" oninput="saveProgress()" />
+        </div>
+        <div class="field-group">
+          <label for="learnerEmail">E-mail de l'apprenant (optionnel)</label>
+          <input type="email" id="learnerEmail" placeholder="jean.dupont@exemple.fr" oninput="saveProgress()" />
+        </div>
+      </div>
+    </section>
+
+    <div class="progress-wrapper">
+      <span style="font-size:0.9rem; font-weight:600;">Progression : <strong id="answeredCount" style="color:#38bdf8;">0 / 30</strong> réponses</span>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressBarFill"></div>
+      </div>
+      <button type="button" class="btn-secondary" style="padding:7px 14px; font-size:0.82rem;" onclick="resetQuiz()">↻ Réinitialiser</button>
+    </div>
+
+    <form id="quizForm" onsubmit="return false;">
+      <div id="questionsContainer"></div>
+
+      <div class="actions-bar">
+        <button type="button" class="btn-primary" id="submitBtn" onclick="submitEvaluation()">
+          ✅ Valider et transmettre mes résultats
+        </button>
+      </div>
+    </form>
+
+    <section class="result-box" id="resultBox">
+      <h2 style="color:#ffffff; font-size:1.45rem;">Évaluation finale enregistrée</h2>
+      <p style="color:#cbd5e1; margin-top:6px;">Voici votre résultat global (conformément au règlement d'examen, le corrigé détaillé n'est pas affiché).</p>
+      <div class="score-display" id="scoreText">0 / 30</div>
+      <p id="metaSummary" style="color:#94a3b8; font-size:0.9rem;"></p>
+      <div id="mailStatus" class="status-pill warn">Envoi vers le formateur en cours...</div>
+
+      <div class="actions-bar" style="margin-top:22px;">
+        <button type="button" class="btn-primary" onclick="downloadResultPDF()">
+          📄 Télécharger mon bilan PDF (Qualiopi)
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <strong>Dexforma</strong> – Traçabilité Qualiopi & Ingénierie Pédagogique
+  </footer>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION FORMSPREE (REMPLACE PAR TON ENDPOINT FORMSPREE)
+    // Exemple : "https://formspree.io/f/xabcd123"
+    // =========================================================================
+    const FORMSPREE_ENDPOINT = "https://formspree.io/f/VOTRE_ID_FORMSPREE";
+
+    // =========================================================================
+    // BANQUE DES 30 QUESTIONS (5 PAR MODULE - MODULES 1 À 6)
+    // =========================================================================
+    const QUESTIONS = [
+      // MODULE 1 : Analyse des données de consommation
+      {
+        module: "Module 1 – Données & DJU",
+        q: "Que signifie l'acronyme DJU dans l'analyse énergétique d'un bâtiment ?",
+        options: [
+          "Degrés-Jours Unifiés",
+          "Données Journalières d'Utilisation",
+          "Diagnostic Journalier Urbain",
+          "Débit Journalier Utile"
+        ],
+        answer: 0
+      },
+      {
+        module: "Module 1 – Données & DJU",
+        q: "Quelle température extérieure de référence sert classiquement de base au calcul des DJU de chauffage ?",
+        options: [
+          "15 °C",
+          "18 °C",
+          "20 °C",
+          "22 °C"
+        ],
+        answer: 1
+      },
+      {
+        module: "Module 1 – Données & DJU",
+        q: "À partir de quel seuil de température extérieure moyenne calcule-t-on les DJT (besoin de climatisation) ?",
+        options: [
+          "Au-dessus de 18 °C",
+          "Au-dessus de 20 °C",
+          "Au-dessus de 22 °C",
+          "Au-dessus de 26 °C"
+        ],
+        answer: 2
+      },
+      {
+        module: "Module 1 – Données & DJU",
+        q: "Quelle est l'utilité principale d'une courbe de charge (pas de 10 min ou 1 heure) ?",
+        options: [
+          "Remplacer les factures annuelles du fournisseur",
+          "Identifier les pics et creux de consommation ainsi que les talons nocturnes",
+          "Calculer la surface chauffée du bâtiment",
+          "Mesurer uniquement la température extérieure"
+        ],
+        answer: 1
+      },
+      {
+        module: "Module 1 – Données & DJU",
+        q: "Pourquoi compare-t-on la consommation de chauffage avec les DJU ?",
+        options: [
+          "Pour vérifier si le compteur électrique est homologué",
+          "Pour distinguer l'impact de la météo d'une véritable dérive des équipements",
+          "Pour calculer automatiquement le montant de la taxe foncière",
+          "Pour connaître le nombre d'occupants présents dans les locaux"
+        ],
+        answer: 1
+      },
+
+      // MODULE 2 : Systèmes de gestion technique (GTB/GTC)
+      {
+        module: "Module 2 – GTB / GTC",
+        q: "Dans l'architecture d'une GTB, quel est le rôle précis d'un capteur ?",
+        options: [
+          "Commander physiquement l'ouverture d'une vanne ou le démarrage d'un moteur",
+          "Mesurer une grandeur physique (température, CO₂, énergie) et transmettre l'information",
+          "Éditer les factures d'énergie en fin de mois",
+          "Remplacer l'automate programmable en cas de coupure"
+        ],
+        answer: 1
+      },
+      {
+        module: "Module 2 – GTB / GTC",
+        q: "Quel composant de la GTB exécute les consignes programmées et les scénarios automatiques ?",
+        options: [
+          "L'actionneur",
+          "La sonde d'ambiance",
+          "L'automate",
+          "Le compteur divisionnaire"
+        ],
+        answer: 2
+      },
+      {
+        module: "Module 2 – GTB / GTC",
+        q: "À quoi servent principalement les plages horaires programmées dans une GTB ?",
+        options: [
+          "À limiter les consommations inutiles la nuit, le week-end et les jours fériés",
+          "À augmenter la puissance souscrite auprès du fournisseur",
+          "À désactiver définitivement les alarmes techniques",
+          "À relever manuellement les index de gaz"
+        ],
+        answer: 0
+      },
+      {
+        module: "Module 2 – GTB / GTC",
+        q: "L'historique GTB d'une école (occupée de 8h à 17h en semaine) montre une température ambiante à 23 °C toute la nuit et le week-end. Quelle est la première action corrective pertinente ?",
+        options: [
+          "Remplacer immédiatement la chaudière par un modèle plus puissant",
+          "Abaisser la consigne à 20 °C et programmer une plage horaire avec réduit/extinction nuit et week-end",
+          "Supprimer toutes les sondes de température intérieure",
+          "Augmenter le débit de ventilation nocturne à 100 %"
+        ],
+        answer: 1
+      },
+      {
+        module: "Module 2 – GTB / GTC",
+        q: "Que déclenche une GTB lorsqu'une température mesurée dépasse un seuil critique défini (ex. > 30 °C) ?",
+        options: [
+          "Une alarme sur l'interface de supervision pour alerter l'exploitant",
+          "Une coupure générale du réseau électrique public",
+          "La suppression automatique des historiques",
+          "Le passage automatique en tarif heures creuses"
+        ],
+        answer: 0
+      },
+
+      // MODULE 3 : Élaboration d'un plan d'actions énergétique
+      {
+        module: "Module 3 – Plan d'actions",
+        q: "Dans une matrice Effort / Gain, quelles actions doivent être traitées en priorité absolue ?",
+        options: [
+          "Faible gain énergétique et fort effort d'investissement",
+          "Fort gain énergétique et faible effort / temps de retour court",
+          "Fort effort financier et temps de retour supérieur à 15 ans",
+          "Uniquement les actions sans aucun suivi d'indicateur"
+        ],
+        answer: 1
+      },
+      {
+        module: "Module 3 – Plan d'actions",
+        q: "Quel temps de retour sur investissement (TRI) caractérise généralement les actions prioritaires à gain rapide ?",
+        options: [
+          "Inférieur à 3 ans",
+          "Entre 10 et 15 ans",
+          "Supérieur à 20 ans",
+          "Uniquement supérieur à 25 ans"
+        ],
+        answer: 0
+      },
+      {
+        module: "Module 3 – Plan d'actions",
+        q: "Quel indicateur permet de comparer objectivement l'efficacité énergétique de bâtiments de tailles différentes ?",
+        options: [
+          "La facture totale en euros sans référence de surface",
+          "La consommation ramenée à la surface en kWh/m²/an",
+          "Le nombre de chaudières installées",
+          "La hauteur sous plafond du hall d'accueil"
+        ],
+        answer: 1
+      },
+      {
+        module: "Module 3 – Plan d'actions",
+        q: "Quelle est la fréquence recommandée pour suivre les indicateurs d'un plan d'actions énergétique ?",
+        options: [
+          "Tous les 5 ans",
+          "Une fois tous les 2 ans",
+          "Mensuellement",
+          "Uniquement lors de la revente du bâtiment"
+        ],
+        answer: 2
+      },
+      {
+        module: "Module 3 – Plan d'actions",
+        q: "Quelle distinction fait-on entre une action comportementale et une action technique ?",
+        options: [
+          "L'action comportementale concerne les habitudes des usagers ; l'action technique porte sur les réglages ou équipements",
+          "L'action comportementale coûte toujours plus cher que l'isolation complète",
+          "L'action technique ne nécessite jamais de maintenance",
+          "Il n'existe aucune différence entre les deux"
+        ],
+        answer: 0
+      },
+
+      // MODULE 4 : Réglementation et obligations (tertiaire)
+      {
+        module: "Module 4 – Réglementation Tertiaire",
+        q: "Quelle norme encadre la méthodologie de l'audit énergétique réglementaire des bâtiments ?",
+        options: [
+          "NF EN 16247-1",
+          "ISO 9001",
+          "RT 2005",
+          "NF C 15-100"
+        ],
+        answer: 0
+      },
+      {
+        module: "Module 4 – Réglementation Tertiaire",
+        q: "À partir de quelle surface cumulée un bâtiment (ou partie de bâtiment) à usage tertiaire est-il soumis au décret tertiaire ?",
+        options: [
+          "250 m²",
+          "500 m²",
+          "1 000 m²",
+          "5 000 m²"
+        ],
+        answer: 2
+      },
+      {
+        module: "Module 4 – Réglementation Tertiaire",
+        q: "Quels sont les trois paliers de réduction des consommations imposés par le décret tertiaire par rapport à l'année de référence ?",
+        options: [
+          "-20 % en 2030, -30 % en 2040, -40 % en 2050",
+          "-40 % en 2030, -50 % en 2040, -60 % en 2050",
+          "-30 % en 2025, -50 % en 2035, -70 % en 2045",
+          "-15 % en 2030, -25 % en 2040, -35 % en 2050"
+        ],
+        answer: 1
+      },
+      {
+        module: "Module 4 – Réglementation Tertiaire",
+        q: "Quelle est la date limite annuelle pour déclarer les consommations sur la plateforme OPERAT (ADEME) ?",
+        options: [
+          "Le 31 janvier",
+          "Le 30 juin",
+          "Le 30 septembre",
+          "Le 31 décembre"
+        ],
+        answer: 2
+      },
+      {
+        module: "Module 4 – Réglementation Tertiaire",
+        q: "Quelles sanctions sont prévues en cas de non-respect des obligations du décret tertiaire après mise en demeure ?",
+        options: [
+          "Une amende administrative jusqu'à 7 500 € (personne morale) et la publication sur un site public (« Name & Shame »)",
+          "La coupure immédiate de l'alimentation en eau potable",
+          "Une simple remarque orale sans trace écrite",
+          "L'exonération de la déclaration l'année suivante"
+        ],
+        answer: 0
+      },
+
+      // MODULE 5 : Comportement énergétique & engagement des usagers
+      {
+        module: "Module 5 – Comportement & Usagers",
+        q: "Quelle part d'économie d'énergie peut-on généralement obtenir sans investissement lourd, uniquement par le changement des habitudes des usagers ?",
+        options: [
+          "1 à 2 % maximum",
+          "10 à 20 % en moyenne",
+          "60 à 70 % systématiquement",
+          "0 %, seul le remplacement des équipements a un effet"
+        ],
+        answer: 1
+      },
+      {
+        module: "Module 5 – Comportement & Usagers",
+        q: "Quel est le rôle d'un « ambassadeur énergie » au sein d'un bâtiment ou d'une organisation ?",
+        options: [
+          "Facturer les dépassements de consommation aux salariés",
+          "Relayer les bonnes pratiques, sensibiliser ses collègues et faire remonter les anomalies de terrain",
+          "Modifier seul les paramètres haute tension du poste de transformation",
+          "Rédiger les contrats juridiques des fournisseurs de gaz"
+        ],
+        answer: 1
+      },
+      {
+        module: "Module 5 – Comportement & Usagers",
+        q: "Quel ton doit-on privilégier dans une campagne de communication interne sur la sobriété énergétique ?",
+        options: [
+          "Un ton moralisateur et culpabilisant",
+          "Un ton concret, positif et non culpabilisant, appuyé par des retours visuels",
+          "Un jargon purement réglementaire sans exemple pratique",
+          "Un message unique envoyé une seule fois tous les trois ans"
+        ],
+        answer: 1
+      },
+      {
+        module: "Module 5 – Comportement & Usagers",
+        q: "Quel outil permet de stimuler l'engagement collectif des services autour des économies d'énergie ?",
+        options: [
+          "La gamification (défis entre services, classements, badges)",
+          "La suppression de tout affichage dans les locaux",
+          "L'interdiction d'ouvrir les stores en journée",
+          "La coupure aléatoire de l'éclairage pendant les réunions"
+        ],
+        answer: 0
+      },
+      {
+        module: "Module 5 – Comportement & Usagers",
+        q: "Comment mesure-t-on l'efficacité réelle d'un plan de mobilisation des usagers ?",
+        options: [
+          "Uniquement par le nombre d'affiches imprimées",
+          "En croisant l'évolution des indicateurs de consommation avec des sondages ou retours terrain",
+          "En vérifiant la couleur des affiches",
+          "En attendant 10 ans sans relever les compteurs"
+        ],
+        answer: 1
+      },
+
+      // MODULE 6 : Intégration des EnR & stratégie de décarbonation
+      {
+        module: "Module 6 – EnR & Décarbonation",
+        q: "Quelles conditions sont requises pour mettre en place une opération d'autoconsommation collective (ACC) ?",
+        options: [
+          "Une personne morale organisatrice (PMO), des participants raccordés selon le périmètre réglementaire et un contrat de répartition",
+          "Uniquement deux bâtiments situés à plus de 500 km l'un de l'autre",
+          "L'absence totale de compteur communicant",
+          "Une production exclusivement issue d'une chaudière fioul"
+        ],
+        answer: 0
+      },
+      {
+        module: "Module 6 – EnR & Décarbonation",
+        q: "Dans quel cas le stockage par batterie est-il particulièrement pertinent sur une installation solaire photovoltaïque ?",
+        options: [
+          "Lorsque la production solaire est décalée par rapport aux périodes de consommation du bâtiment (ex. usage en soirée/nuit)",
+          "Lorsque le bâtiment n'a aucun besoin électrique",
+          "Pour remplacer l'isolation de la toiture",
+          "Uniquement lorsque la toiture est orientée plein nord à l'ombre"
+        ],
+        answer: 0
+      },
+      {
+        module: "Module 6 – EnR & Décarbonation",
+        q: "Quelle technologie EnR présente un très haut rendement pour le chauffage mais nécessite des travaux lourds et une étude de sol adaptée ?",
+        options: [
+          "La géothermie",
+          "L'éclairage LED",
+          "Le comptage divisionnaire",
+          "Le calorifugeage simple"
+        ],
+        answer: 0
+      },
+      {
+        module: "Module 6 – EnR & Décarbonation",
+        q: "Dans une stratégie globale de décarbonation, quel ordre de priorité est le plus cohérent ?",
+        options: [
+          "Compenser le carbone d'abord, puis installer des EnR, et ne jamais réduire les consommations",
+          "Réduire d'abord les consommations (sobriété, réglages GTB, efficacité), puis décarboner via les EnR, et compenser en dernier recours",
+          "Acheter uniquement des crédits carbone sans toucher aux réglages du bâtiment",
+          "Installer une centrale photovoltaïque avant même d'identifier les dérives de chauffage"
+        ],
+        answer: 1
+      },
+      {
+        module: "Module 6 – EnR & Décarbonation",
+        q: "Quel critère technique est indispensable lors d'une étude de faisabilité photovoltaïque en toiture ?",
+        options: [
+          "La surface disponible, l'orientation, l'ombrage et la portance de la toiture",
+          "La couleur des murs intérieurs des bureaux",
+          "Le nombre de places de vélos dans la cour",
+          "La marque des radiateurs électriques"
+        ],
+        answer: 0
+      }
+    ];
+
+    // =========================================================================
+    // VARIABLES D'ÉTAT, CHRONOMÈTRE & IP
+    // =========================================================================
+    const STORAGE_KEY = "dexforma_qcm_final_energie_v1";
+    let elapsedSeconds = 0;
+    let isWindowActive = !document.hidden;
+    let isSubmitted = false;
+    let learnerIP = "Non détectée";
+    let lastEvaluationPayload = null;
+
+    function formatTime(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return [h, m, s].map(v => v < 10 ? "0" + v : v).join(":");
+    }
+
+    // Détection IP publique
+    fetch("https://api.ipify.org?format=json")
+      .then(r => r.json())
+      .then(data => {
+        if (data && data.ip) {
+          learnerIP = data.ip;
+          document.getElementById("ipDisplay").textContent = learnerIP;
+        }
+      })
+      .catch(() => {
+        learnerIP = "Indisponible (hors-ligne / pare-feu)";
+        document.getElementById("ipDisplay").textContent = "Indisponible";
+      });
+
+    document.addEventListener("visibilitychange", () => {
+      isWindowActive = !document.hidden;
+      document.getElementById("timerDot").classList.toggle("paused", !isWindowActive || isSubmitted);
+    });
+
+    // =========================================================================
+    // RENDU DES 30 QUESTIONS
+    // =========================================================================
+    function renderQuestions() {
+      const container = document.getElementById("questionsContainer");
+      container.innerHTML = "";
+
+      QUESTIONS.forEach((item, qIndex) => {
+        const card = document.createElement("div");
+        card.className = "question-card";
+        card.id = `q-card-${qIndex}`;
+
+        const letters = ["A", "B", "C", "D"];
+        const optionsHTML = item.options.map((opt, optIdx) => `
+          <label class="option-item" id="opt-label-${qIndex}-${optIdx}">
+            <input type="radio" name="q_${qIndex}" value="${optIdx}" onchange="onSelectOption(${qIndex}, ${optIdx})" />
+            <span><strong>${letters[optIdx]}.</strong> ${opt}</span>
+          </label>
+        `).join("");
+
+        card.innerHTML = `
+          <div class="q-header">
+            <span class="q-num">Question ${qIndex + 1} / ${QUESTIONS.length}</span>
+            <span class="q-module">${item.module}</span>
+          </div>
+          <div class="q-title">${item.q}</div>
+          <div class="options-list">${optionsHTML}</div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function onSelectOption(qIndex, optIdx) {
+      if (isSubmitted) return;
+      for (let i = 0; i < 4; i++) {
+        const lbl = document.getElementById(`opt-label-${qIndex}-${i}`);
+        if (lbl) lbl.classList.toggle("selected", i === optIdx);
+      }
+      const card = document.getElementById(`q-card-${qIndex}`);
+      if (card) card.classList.add("answered");
+      updateProgressUI();
+      saveProgress();
+    }
+
+    function getSelectedAnswers() {
+      return QUESTIONS.map((_, idx) => {
+        const checked = document.querySelector(`input[name="q_${idx}"]:checked`);
+        return checked ? parseInt(checked.value, 10) : null;
+      });
+    }
+
+    function updateProgressUI() {
+      const answers = getSelectedAnswers();
+      const count = answers.filter(v => v !== null).length;
+      document.getElementById("answeredCount").textContent = `${count} / ${QUESTIONS.length}`;
+      const pct = Math.round((count / QUESTIONS.length) * 100);
+      document.getElementById("progressBarFill").style.width = `${pct}%`;
+    }
+
+    // =========================================================================
+    // SAUVEGARDE LOCALE (ANTI-PERTE EN CAS DE RAFRAÎCHISSEMENT)
+    // =========================================================================
+    function saveProgress() {
+      const state = {
+        lastName: document.getElementById("lastName").value,
+        firstName: document.getElementById("firstName").value,
+        learnerEmail: document.getElementById("learnerEmail").value,
+        elapsedSeconds,
+        answers: getSelectedAnswers()
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function restoreProgress() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      try {
+        const state = JSON.parse(raw);
+        if (state.lastName) document.getElementById("lastName").value = state.lastName;
+        if (state.firstName) document.getElementById("firstName").value = state.firstName;
+        if (state.learnerEmail) document.getElementById("learnerEmail").value = state.learnerEmail;
+        if (typeof state.elapsedSeconds === "number") {
+          elapsedSeconds = state.elapsedSeconds;
+          document.getElementById("timerDisplay").textContent = formatTime(elapsedSeconds);
+        }
+        if (Array.isArray(state.answers)) {
+          state.answers.forEach((val, idx) => {
+            if (val !== null && val >= 0 && val <= 3) {
+              const radio = document.querySelector(`input[name="q_${idx}"][value="${val}"]`);
+              if (radio) {
+                radio.checked = true;
+                onSelectOption(idx, val);
+              }
+            }
+          });
+        }
+      } catch (e) {
+        console.warn("Erreur restauration sauvegarde locale :", e);
+      }
+    }
+
+    function resetQuiz() {
+      if (!confirm("Voulez-vous vraiment effacer toutes vos réponses et remettre le compteur à zéro ?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      isSubmitted = false;
+      elapsedSeconds = 0;
+      lastEvaluationPayload = null;
+      document.getElementById("timerDisplay").textContent = "00:00:00";
+      document.getElementById("timerDot").classList.remove("paused");
+      document.getElementById("resultBox").classList.remove("visible");
+      document.getElementById("submitBtn").disabled = false;
+      renderQuestions();
+      updateProgressUI();
+    }
+
+    // =========================================================================
+    // VALIDATION & ENVOI VERS FORMSPREE (SANS AFFICHER LE CORRIGÉ À L'APPRENANT)
+    // =========================================================================
+    async function submitEvaluation() {
+      const lastName = document.getElementById("lastName").value.trim();
+      const firstName = document.getElementById("firstName").value.trim();
+      const learnerEmail = document.getElementById("learnerEmail").value.trim();
+
+      if (!lastName || !firstName) {
+        alert("⚠️ Veuillez renseigner votre NOM et votre Prénom avant de valider l'évaluation.");
+        document.getElementById("lastName").focus();
+        return;
+      }
+
+      const answers = getSelectedAnswers();
+      const unansweredIndex = answers.findIndex(v => v === null);
+      if (unansweredIndex !== -1) {
+        const proceed = confirm(
+          `Attention : vous n'avez pas répondu à toutes les questions (ex. Question ${unansweredIndex + 1}).\nVoulez-vous quand même valider votre copie ?`
+        );
+        if (!proceed) {
+          document.getElementById(`q-card-${unansweredIndex}`).scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
+        }
+      }
+
+      // Calcul du score (en mémoire uniquement, jamais affiché question par question)
+      let score = 0;
+      const letters = ["A", "B", "C", "D"];
+      const detailedLinesForTrainer = [];
+
+      QUESTIONS.forEach((item, idx) => {
+        const chosen = answers[idx];
+        const isCorrect = chosen === item.answer;
+        if (isCorrect) score++;
+
+        const chosenText = chosen !== null ? `${letters[chosen]} (${item.options[chosen]})` : "Aucune réponse";
+        const correctText = `${letters[item.answer]} (${item.options[item.answer]})`;
+        detailedLinesForTrainer.push(
+          `Q${idx + 1} [${isCorrect ? "OK" : "FAUX"}] : Réponse apprenant = ${chosenText} | Attendu = ${correctText}`
+        );
+      });
+
+      isSubmitted = true;
+      document.getElementById("timerDot").classList.add("paused");
+      document.getElementById("submitBtn").disabled = true;
+
+      // Verrouillage des boutons radio pour figer la copie
+      document.querySelectorAll('#quizForm input[type="radio"]').forEach(el => el.disabled = true);
+
+      const now = new Date();
+      const dateStr = `${now.toLocaleDateString("fr-FR")} à ${now.toLocaleTimeString("fr-FR")}`;
+      const durationStr = formatTime(elapsedSeconds);
+      const pct = Math.round((score / QUESTIONS.length) * 100);
+
+      lastEvaluationPayload = {
+        lastName: lastName.toUpperCase(),
+        firstName,
+        learnerEmail: learnerEmail || "Non renseigné",
+        score,
+        total: QUESTIONS.length,
+        percentage: pct,
+        duration: durationStr,
+        ip: learnerIP,
+        submittedAt: dateStr,
+        trainerDetail: detailedLinesForTrainer.join("\n")
+      };
+
+      // Affichage côté apprenant (score uniquement, sans corrigé)
+      document.getElementById("scoreText").textContent = `${score} / ${QUESTIONS.length} (${pct} %)`;
+      document.getElementById("metaSummary").textContent =
+        `Candidat : ${firstName} ${lastName.toUpperCase()} • Durée : ${durationStr} • IP : ${learnerIP} • Le ${dateStr}`;
+      document.getElementById("resultBox").classList.add("visible");
+      document.getElementById("resultBox").scrollIntoView({ behavior: "smooth" });
+
+      // Envoi automatique par e-mail via Formspree
+      await sendToFormspree(lastEvaluationPayload);
+    }
+
+    async function sendToFormspree(payload) {
+      const statusEl = document.getElementById("mailStatus");
+
+      if (!FORMSPREE_ENDPOINT || FORMSPREE_ENDPOINT.includes("VOTRE_ID_FORMSPREE")) {
+        statusEl.className = "status-pill warn";
+        statusEl.textContent = "⚠️ Endpoint Formspree non configuré : téléchargez votre PDF ci-dessous.";
+        return;
+      }
+
+      try {
+        const response = await fetch(FORMSPREE_ENDPOINT, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify({
+            _subject: `[DEXFORMA QCM Final] ${payload.lastName} ${payload.firstName} - ${payload.score}/${payload.total} (${payload.percentage}%)`,
+            Apprenant: `${payload.firstName} ${payload.lastName}`,
+            Email_Apprenant: payload.learnerEmail,
+            Score: `${payload.score} / ${payload.total} (${payload.percentage} %)`,
+            Temps_Passe: payload.duration,
+            Adresse_IP_Qualiopi: payload.ip,
+            Date_Horodatage: payload.submittedAt,
+            Detail_Copie_Formateur: payload.trainerDetail
+          })
+        });
+
+        if (response.ok) {
+          statusEl.className = "status-pill ok";
+          statusEl.textContent = "✅ Résultats et feuille de copie transmis automatiquement à votre formateur.";
+        } else {
+          statusEl.className = "status-pill err";
+          statusEl.textContent = "⚠️ Échec de l'envoi automatique : téléchargez impérativement le PDF ci-dessous.";
+        }
+      } catch (err) {
+        statusEl.className = "status-pill err";
+        statusEl.textContent = "⚠️ Connexion interrompue : téléchargez impérativement votre bilan PDF ci-dessous.";
+      }
+    }
+
+    // =========================================================================
+    // GÉNÉRATION DU PDF QUALIOPI (SANS CORRIGÉ POUR L'APPRENANT)
+    // =========================================================================
+    function downloadResultPDF() {
+      if (!lastEvaluationPayload) return;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      const p = lastEvaluationPayload;
+
+      // En-tête sombre bleu/violet
+      doc.setFillColor(15, 23, 42);
+      doc.rect(0, 0, 210, 38, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(15);
+      doc.text("DEXFORMA – ATTESTATION DE RÉSULTAT QCM FINAL", 15, 16);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.setTextColor(167, 139, 250);
+      doc.text("Parcours : Pilotage, GTB & Performance Énergétique des Bâtiments", 15, 25);
+
+      // Encadré Traçabilité Qualiopi
+      doc.setTextColor(20, 20, 30);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.text("1. Identification et traçabilité (Qualiopi)", 15, 50);
+
+      doc.setDrawColor(180, 180, 200);
+      doc.setFillColor(245, 243, 255);
+      doc.rect(15, 54, 180, 38, "FD");
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.text(`Nom : ${p.lastName}`, 20, 63);
+      doc.text(`Prénom : ${p.firstName}`, 110, 63);
+      doc.text(`E-mail : ${p.learnerEmail}`, 20, 72);
+      doc.text(`Temps de passation : ${p.duration}`, 110, 72);
+      doc.text(`Date et heure : ${p.submittedAt}`, 20, 81);
+      doc.text(`Adresse IP relevée : ${p.ip}`, 110, 81);
+
+      // Encadré Résultat Global
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.text("2. Résultat de l'évaluation finale (30 questions)", 15, 106);
+
+      doc.setFillColor(238, 242, 255);
+      doc.rect(15, 110, 180, 26, "FD");
+
+      doc.setFontSize(13);
+      doc.setTextColor(67, 56, 202);
+      doc.text(`Score obtenu : ${p.score} / ${p.total}  (${p.percentage} %)`, 20, 122);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.5);
+      doc.setTextColor(70, 70, 85);
+      doc.text("Note : Conformément aux modalités d'évaluation finale, le corrigé détaillé est conservé par l'organisme de formation.", 20, 131);
+
+      // Pied de page
+      doc.setFontSize(8.5);
+      doc.setTextColor(120, 120, 130);
+      doc.text("Document généré automatiquement par la plateforme e-learning Dexforma – Preuve de réalisation et d'évaluation.", 15, 282);
+
+      doc.save(`Bilan_QCM_Final_DEXFORMA_${p.lastName}_${p.firstName}.pdf`);
+    }
+
+    // Initialisation au chargement
+    window.addEventListener("DOMContentLoaded", () => {
+      renderQuestions();
+      restoreProgress();
+      updateProgressUI();
+
+      setInterval(() => {
+        if (isWindowActive && !isSubmitted) {
+          elapsedSeconds++;
+          document.getElementById("timerDisplay").textContent = formatTime(elapsedSeconds);
+          if (elapsedSeconds % 5 === 0) saveProgress();
+        }
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
