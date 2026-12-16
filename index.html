@@ -365,7 +365,29 @@
       background: linear-gradient(90deg, #38bdf8, #c084fc);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      margin: 10px 0;
+      margin: 10px 0 6px 0;
+    }
+
+    .validation-badge {
+      display: inline-block;
+      padding: 8px 20px;
+      border-radius: 999px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin: 8px 0 12px 0;
+      letter-spacing: 0.3px;
+    }
+
+    .validation-badge.passed {
+      background: rgba(16, 185, 129, 0.18);
+      border: 1.5px solid var(--success);
+      color: #6ee7b7;
+    }
+
+    .validation-badge.failed {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1.5px solid var(--danger);
+      color: #fca5a5;
     }
 
     .status-pill {
@@ -437,10 +459,10 @@
 
   <div class="container">
     <section class="hero-card">
-      <div class="hero-badge">ÉVALUATION FINALE • 30 QUESTIONS • SANS CORRIGÉ IMMÉDIAT</div>
+      <div class="hero-badge">ÉVALUATION FINALE • 30 QUESTIONS • SEUIL DE RÉUSSITE : 70 % (21/30)</div>
       <h1>QCM Final – Pilotage & Performance Énergétique des Bâtiments</h1>
       <p>
-        Répondez aux 30 questions ci-dessous (1 seule bonne réponse par question). Une fois le questionnaire validé, votre score sera transmis automatiquement à votre organisme de formation et vous pourrez télécharger votre attestation de résultat au format PDF.
+        Répondez aux 30 questions ci-dessous (1 seule bonne réponse par question). Le seuil de validation est fixé à <strong>70 % de bonnes réponses (soit 21 / 30)</strong>. Une fois le questionnaire validé, votre résultat sera transmis automatiquement à votre organisme de formation et vous pourrez télécharger votre travail et votre attestation au format PDF.
       </p>
 
       <div class="identity-grid">
@@ -481,12 +503,18 @@
       <h2 style="color:#ffffff; font-size:1.45rem;">Évaluation finale enregistrée</h2>
       <p style="color:#cbd5e1; margin-top:6px;">Voici votre résultat global (conformément au règlement d'examen, le corrigé détaillé n'est pas affiché).</p>
       <div class="score-display" id="scoreText">0 / 30</div>
+      <div>
+        <span id="validationBadge" class="validation-badge passed">✅ ÉVALUATION VALIDÉE (Seuil ≥ 70 %)</span>
+      </div>
       <p id="metaSummary" style="color:#94a3b8; font-size:0.9rem;"></p>
       <div id="mailStatus" class="status-pill warn">Envoi vers le formateur en cours...</div>
 
       <div class="actions-bar" style="margin-top:22px;">
         <button type="button" class="btn-primary" onclick="downloadResultPDF()">
-          📄 Télécharger mon bilan PDF (Qualiopi)
+          📄 Télécharger mon travail & bilan en PDF
+        </button>
+        <button type="button" class="btn-secondary" onclick="resetQuiz()">
+          ↻ Repasser l'évaluation
         </button>
       </div>
     </section>
@@ -502,6 +530,7 @@
     // Exemple : "https://formspree.io/f/xabcd123"
     // =========================================================================
     const FORMSPREE_ENDPOINT = "https://formspree.io/f/VOTRE_ID_FORMSPREE";
+    const PASSING_THRESHOLD_PCT = 70; // Seuil de réussite : 70 % (21 / 30)
 
     // =========================================================================
     // BANQUE DES 30 QUESTIONS (5 PAR MODULE - MODULES 1 À 6)
@@ -1031,17 +1060,26 @@
       let score = 0;
       const letters = ["A", "B", "C", "D"];
       const detailedLinesForTrainer = [];
+      const learnerResponsesSummary = [];
 
       QUESTIONS.forEach((item, idx) => {
         const chosen = answers[idx];
         const isCorrect = chosen === item.answer;
         if (isCorrect) score++;
 
-        const chosenText = chosen !== null ? `${letters[chosen]} (${item.options[chosen]})` : "Aucune réponse";
-        const correctText = `${letters[item.answer]} (${item.options[item.answer]})`;
+        const chosenText = chosen !== null ? `${letters[chosen]} - ${item.options[chosen]}` : "Aucune réponse";
+        const correctText = `${letters[item.answer]} - ${item.options[item.answer]}`;
+
         detailedLinesForTrainer.push(
           `Q${idx + 1} [${isCorrect ? "OK" : "FAUX"}] : Réponse apprenant = ${chosenText} | Attendu = ${correctText}`
         );
+
+        learnerResponsesSummary.push({
+          num: idx + 1,
+          module: item.module,
+          question: item.q,
+          chosenText
+        });
       });
 
       isSubmitted = true;
@@ -1055,6 +1093,10 @@
       const dateStr = `${now.toLocaleDateString("fr-FR")} à ${now.toLocaleTimeString("fr-FR")}`;
       const durationStr = formatTime(elapsedSeconds);
       const pct = Math.round((score / QUESTIONS.length) * 100);
+      const isPassed = pct >= PASSING_THRESHOLD_PCT;
+      const validationLabel = isPassed
+        ? `VALIDÉ (Seuil atteint : ${pct}% ≥ ${PASSING_THRESHOLD_PCT}%)`
+        : `NON VALIDÉ (Seuil non atteint : ${pct}% < ${PASSING_THRESHOLD_PCT}%)`;
 
       lastEvaluationPayload = {
         lastName: lastName.toUpperCase(),
@@ -1063,14 +1105,23 @@
         score,
         total: QUESTIONS.length,
         percentage: pct,
+        isPassed,
+        validationLabel,
         duration: durationStr,
         ip: learnerIP,
         submittedAt: dateStr,
-        trainerDetail: detailedLinesForTrainer.join("\n")
+        trainerDetail: detailedLinesForTrainer.join("\n"),
+        learnerResponses: learnerResponsesSummary
       };
 
-      // Affichage côté apprenant (score uniquement, sans corrigé)
+      // Affichage côté apprenant (score + seuil 70 %, sans corrigé)
       document.getElementById("scoreText").textContent = `${score} / ${QUESTIONS.length} (${pct} %)`;
+      const badgeEl = document.getElementById("validationBadge");
+      badgeEl.className = `validation-badge ${isPassed ? "passed" : "failed"}`;
+      badgeEl.textContent = isPassed
+        ? `✅ ÉVALUATION VALIDÉE (Seuil ≥ ${PASSING_THRESHOLD_PCT} % atteint)`
+        : `❌ ÉVALUATION NON VALIDÉE (Seuil requis : ${PASSING_THRESHOLD_PCT} % — 21/30)`;
+
       document.getElementById("metaSummary").textContent =
         `Candidat : ${firstName} ${lastName.toUpperCase()} • Durée : ${durationStr} • IP : ${learnerIP} • Le ${dateStr}`;
       document.getElementById("resultBox").classList.add("visible");
@@ -1097,9 +1148,10 @@
             "Accept": "application/json"
           },
           body: JSON.stringify({
-            _subject: `[DEXFORMA QCM Final] ${payload.lastName} ${payload.firstName} - ${payload.score}/${payload.total} (${payload.percentage}%)`,
+            _subject: `[DEXFORMA QCM Final - ${payload.isPassed ? "VALIDÉ" : "NON VALIDÉ"}] ${payload.lastName} ${payload.firstName} - ${payload.score}/${payload.total} (${payload.percentage}%)`,
             Apprenant: `${payload.firstName} ${payload.lastName}`,
             Email_Apprenant: payload.learnerEmail,
+            Statut_Validation_70pct: payload.validationLabel,
             Score: `${payload.score} / ${payload.total} (${payload.percentage} %)`,
             Temps_Passe: payload.duration,
             Adresse_IP_Qualiopi: payload.ip,
@@ -1122,7 +1174,7 @@
     }
 
     // =========================================================================
-    // GÉNÉRATION DU PDF QUALIOPI (SANS CORRIGÉ POUR L'APPRENANT)
+    // GÉNÉRATION DU PDF QUALIOPI (ATTESTATION + COPIE DU TRAVAIL SANS CORRIGÉ)
     // =========================================================================
     function downloadResultPDF() {
       if (!lastEvaluationPayload) return;
@@ -1136,7 +1188,7 @@
       doc.setTextColor(255, 255, 255);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(15);
-      doc.text("DEXFORMA – ATTESTATION DE RÉSULTAT QCM FINAL", 15, 16);
+      doc.text("DEXFORMA – ATTESTATION & COPIE QCM FINAL", 15, 16);
 
       doc.setFont("helvetica", "normal");
       doc.setFontSize(10);
@@ -1147,44 +1199,82 @@
       doc.setTextColor(20, 20, 30);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11);
-      doc.text("1. Identification et traçabilité (Qualiopi)", 15, 50);
+      doc.text("1. Identification et traçabilité (Qualiopi)", 15, 48);
 
       doc.setDrawColor(180, 180, 200);
       doc.setFillColor(245, 243, 255);
-      doc.rect(15, 54, 180, 38, "FD");
+      doc.rect(15, 52, 180, 36, "FD");
 
       doc.setFont("helvetica", "normal");
       doc.setFontSize(10);
-      doc.text(`Nom : ${p.lastName}`, 20, 63);
-      doc.text(`Prénom : ${p.firstName}`, 110, 63);
-      doc.text(`E-mail : ${p.learnerEmail}`, 20, 72);
-      doc.text(`Temps de passation : ${p.duration}`, 110, 72);
-      doc.text(`Date et heure : ${p.submittedAt}`, 20, 81);
-      doc.text(`Adresse IP relevée : ${p.ip}`, 110, 81);
+      doc.text(`Nom : ${p.lastName}`, 20, 61);
+      doc.text(`Prénom : ${p.firstName}`, 110, 61);
+      doc.text(`E-mail : ${p.learnerEmail}`, 20, 70);
+      doc.text(`Temps de passation : ${p.duration}`, 110, 70);
+      doc.text(`Date et heure : ${p.submittedAt}`, 20, 79);
+      doc.text(`Adresse IP relevée : ${p.ip}`, 110, 79);
 
-      // Encadré Résultat Global
+      // Encadré Résultat Global & Seuil 70 %
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11);
-      doc.text("2. Résultat de l'évaluation finale (30 questions)", 15, 106);
+      doc.text("2. Résultat de l'évaluation finale (Seuil de réussite : 70 %)", 15, 100);
 
-      doc.setFillColor(238, 242, 255);
-      doc.rect(15, 110, 180, 26, "FD");
+      doc.setFillColor(p.isPassed ? 236 : 254, p.isPassed ? 253 : 242, p.isPassed ? 245 : 242);
+      doc.rect(15, 104, 180, 32, "FD");
 
       doc.setFontSize(13);
       doc.setTextColor(67, 56, 202);
-      doc.text(`Score obtenu : ${p.score} / ${p.total}  (${p.percentage} %)`, 20, 122);
+      doc.text(`Score obtenu : ${p.score} / ${p.total}  (${p.percentage} %)`, 20, 115);
+
+      doc.setFontSize(11);
+      if (p.isPassed) {
+        doc.setTextColor(5, 150, 105);
+      } else {
+        doc.setTextColor(220, 38, 38);
+      }
+      doc.text(`Décision : ${p.validationLabel}`, 20, 124);
 
       doc.setFont("helvetica", "normal");
-      doc.setFontSize(9.5);
-      doc.setTextColor(70, 70, 85);
-      doc.text("Note : Conformément aux modalités d'évaluation finale, le corrigé détaillé est conservé par l'organisme de formation.", 20, 131);
+      doc.setFontSize(8.8);
+      doc.setTextColor(75, 85, 99);
+      doc.text("Note : Conformément aux modalités d'examen final, le corrigé détaillé est conservé par l'organisme de formation.", 20, 132);
 
-      // Pied de page
+      // Section 3 : Récapitulatif du travail de l'apprenant (réponses choisies, sans corrigé)
+      doc.setTextColor(20, 20, 30);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.text("3. Copie de l'apprenant (réponses sélectionnées)", 15, 148);
+
+      let y = 156;
+      doc.setFontSize(9);
+
+      p.learnerResponses.forEach((item) => {
+        const qLines = doc.splitTextToSize(`Q${item.num}. ${item.question}`, 176);
+        const aLines = doc.splitTextToSize(`Réponse choisie : ${item.chosenText}`, 172);
+        const blockHeight = (qLines.length + aLines.length) * 4.5 + 4;
+
+        if (y + blockHeight > 276) {
+          doc.addPage();
+          y = 18;
+        }
+
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(30, 41, 59);
+        doc.text(qLines, 16, y);
+        y += qLines.length * 4.5;
+
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(67, 56, 202);
+        doc.text(aLines, 20, y);
+        y += aLines.length * 4.5 + 3.5;
+      });
+
+      // Pied de page sur la dernière page
       doc.setFontSize(8.5);
       doc.setTextColor(120, 120, 130);
-      doc.text("Document généré automatiquement par la plateforme e-learning Dexforma – Preuve de réalisation et d'évaluation.", 15, 282);
+      doc.text("Document généré automatiquement par la plateforme e-learning Dexforma – Preuve de réalisation et d'évaluation.", 15, 286);
 
-      doc.save(`Bilan_QCM_Final_DEXFORMA_${p.lastName}_${p.firstName}.pdf`);
+      doc.save(`Travail_QCM_Final_DEXFORMA_${p.lastName}_${p.firstName}.pdf`);
     }
 
     // Initialisation au chargement
